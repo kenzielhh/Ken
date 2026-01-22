@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balapan Sinonim SMP</title>
+    <style>
+        :root {
+            --p1-color: #e74c3c;
+            --p2-color: #3498db;
+            --bg-color: #ecf0f1;
+            --track-color: #34495e;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-color);
+            overflow: hidden; /* Mencegah scroll */
+        }
+
+        /* --- HALAMAN AWAL --- */
+        #landing-page {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .form-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            color: black;
+            width: 400px;
+            text-align: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button.start-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            width: 100%;
+            border-radius: 5px;
+        }
+        button.start-btn:disabled { background: #95a5a6; cursor: not-allowed; }
+
+        /* --- ARENA BALAP (ATAS) --- */
+        #race-area {
+            height: 25vh;
+            background: var(--track-color);
+            position: relative;
+            border-bottom: 5px solid #2c3e50;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly;
+            padding: 10px 0;
+        }
+
+        .track {
+            position: relative;
+            height: 40%;
+            border-bottom: 2px dashed #7f8c8d;
+            width: 90%; /* Sisa 10% untuk finish line */
+            margin-left: 2%;
+        }
+
+        .finish-line {
+            position: absolute;
+            right: 5%;
+            top: 0;
+            height: 100%;
+            width: 10px;
+            background-image: linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%, #000), 
+                              linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%, #000);
+            background-size: 10px 10px;
+            background-position: 0 0, 5px 5px;
+            background-color: white;
+            z-index: 5;
+        }
+
+        .car {
+            position: absolute;
+            left: 0;
+            bottom: 5px;
+            font-size: 2rem;
+            transition: left 0.5s linear;
+        }
+
+        /* --- ARENA PERMAINAN (BAWAH) --- */
+        #game-area {
+            height: 75vh;
+            display: flex;
+        }
+
+        .player-zone {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            border-right: 2px solid #bdc3c7;
+        }
+        .player-zone:last-child { border-right: none; }
+
+        .p1-header { color: var(--p1-color); font-weight: bold; }
+        .p2-header { color: var(--p2-color); font-weight: bold; }
+
+        .word-display {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .clue-text { font-size: 1.2rem; margin-bottom: 10px; color: #555; }
+        .synonym-box { font-size: 2rem; letter-spacing: 5px; font-weight: bold; margin-bottom: 10px; }
+        
+        .lives { color: #e74c3c; font-size: 1.2rem; }
+
+        /* --- KEYBOARD --- */
+        .keyboard {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 5px;
+            padding: 5px;
+            background: #dcdde1;
+            border-radius: 10px;
+        }
+
+        .key {
+            background: white;
+            border: 1px solid #bdc3c7;
+            border-radius: 5px;
+            text-align: center;
+            padding: 10px 0;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .key:hover { background: #ecf0f1; }
+        .key.correct { background: #2ecc71; color: white; pointer-events: none; }
+        .key.wrong { background: #95a5a6; color: white; pointer-events: none; opacity: 0.6; }
+
+        /* --- MODAL HASIL --- */
+        #result-modal {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="landing-page">
+        <div class="form-container">
+            <h2>🏆 Balapan Sinonim SMP</h2>
+            <p>Masukkan Identitas Pemain</p>
+            <input type="text" id="school" placeholder="Nama Sekolah" onkeyup="checkForm()">
+            <hr style="margin: 10px 0;">
+            <input type="text" id="p1-name" placeholder="Nama Pemain 1 (Mobil Merah)" onkeyup="checkForm()">
+            <input type="text" id="p2-name" placeholder="Nama Pemain 2 (Mobil Biru)" onkeyup="checkForm()">
+            <button id="start-btn" class="start-btn" onclick="startGame()" disabled>MULAI BALAPAN</button>
+        </div>
+    </div>
+
+    <div id="race-area">
+        <div class="finish-line" style="right: 5%;"></div>
+        
+        <div class="track">
+            <div id="p1-car" class="car" style="color: var(--p1-color);">🏎️</div>
+        </div>
+        
+        <div class="track">
+            <div id="p2-car" class="car" style="color: var(--p2-color);">🚙</div>
+        </div>
+    </div>
+
+    <div id="game-area">
+        <div class="player-zone" id="p1-zone">
+            <div class="p1-header">PEMAIN 1: <span id="p1-display-name"></span></div>
+            <div class="word-display">
+                <div class="clue-text">Sinonim dari: <b id="p1-clue">...</b></div>
+                <div class="synonym-box" id="p1-word">_ _ _ _</div>
+                <div class="lives" id="p1-lives">❤️❤️❤️</div>
+            </div>
+            <div class="keyboard" id="p1-keyboard"></div>
+        </div>
+
+        <div class="player-zone" id="p2-zone">
+            <div class="p2-header">PEMAIN 2: <span id="p2-display-name"></span></div>
+            <div class="word-display">
+                <div class="clue-text">Sinonim dari: <b id="p2-clue">...</b></div>
+                <div class="synonym-box" id="p2-word">_ _ _ _</div>
+                <div class="lives" id="p2-lives">❤️❤️❤️</div>
+            </div>
+            <div class="keyboard" id="p2-keyboard"></div>
+        </div>
+    </div>
+
+    <div id="result-modal">
+        <h1 id="winner-text">PEMENANG: ...</h1>
+        <p>Data permainan telah dikirim.</p>
+        <button onclick="location.reload()" style="padding: 10px 20px; margin-top: 20px;">Main Lagi</button>
+    </div>
+
+<script>
+    // --- KONFIGURASI DATABASE ---
+    // Ganti URL ini dengan URL Web App dari Google Apps Script Anda
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx_PLACEHOLDER_URL_ANDA_DISINI/exec"; 
+
+    // --- DATA KATA (50 Sinonim SMP) ---
+    const synonymData = [
+        {q: "Bohong", a: "DUSTA"}, {q: "Mati", a: "WAFAT"}, {q: "Melihat", a: "MEMANDANG"},
+        {q: "Cantik", a: "INDAH"}, {q: "Pintar", a: "PANDAI"}, {q: "Sukar", a: "SULIT"},
+        {q: "Biaya", a: "ONGKOS"}, {q: "Laris", a: "LAKU"}, {q: "Kuno", a: "ANTIK"},
+        {q: "Asa", a: "HARAPAN"}, {q: "Baju", a: "PAKAIAN"}, {q: "Hewan", a: "BINATANG"},
+        {q: "Bunga", a: "KEMBANG"}, {q: "Haus", a: "DAHAGA"}, {q: "Lapar", a: "KELAPARAN"},
+        {q: "Besar", a: "AGUNG"}, {q: "Kecil", a: "MUNGIL"}, {q: "Cepat", a: "KILAT"},
+        {q: "Lambat", a: "PELAN"}, {q: "Jujur", a: "AMANAH"}, {q: "Sedih", a: "DUKA"},
+        {q: "Senang", a: "GEMBIRA"}, {q: "Marah", a: "MURKA"}, {q: "Takut", a: "GENTAR"},
+        {q: "Berani", a: "GAGAH"}, {q: "Sombong", a: "ANGKUH"}, {q: "Rendah Hati", a: "TAWADHU"},
+        {q: "Kawan", a: "SAHABAT"}, {q: "Lawan", a: "MUSUH"}, {q: "Menang", a: "UNGGUL"},
+        {q: "Kalah", a: "TUMBANG"}, {q: "Awal", a: "MULA"}, {q: "Akhir", a: "UJUNG"},
+        {q: "Pria", a: "LAKI"}, {q: "Wanita", a: "PEREMPUAN"}, {q: "Ibu", a: "BUNDA"},
+        {q: "Ayah", a: "BAPAK"}, {q: "Guru", a: "PENGAJAR"}, {q: "Murid", a: "SISWA"},
+        {q: "Sekolah", a: "MADRASAH"}, {q: "Rumah", a: "GRIYA"}, {q: "Matahari", a: "MENTARI"},
+        {q: "Bulan", a: "PURNAMA"}, {q: "Bintang", a: "KEJORA"}, {q: "Langit", a: "ANGKASA"},
+        {q: "Bumi", a: "DUNIA"}, {q: "Laut", a: "SAMUDRA"}, {q: "Gunung", a: "BUKIT"},
+        {q: "Hutan", a: "RIMBA"}, {q: "Taman", a: "KEBUN"}
+    ];
+
+    // --- GAME STATE ---
+    const TOTAL_TIME = 600; // 10 menit dalam detik
+    const BOOST_TIME = 10; // Hemat 10 detik
+    const PENALTY_TIME = 5; // Rugi 5 detik
+    const GAME_WIDTH = 90; // Persentase lebar layar untuk finish
+
+    let gameActive = false;
+    let startTime;
+    let timerInterval;
+    
+    let players = {
+        p1: { name: "", id: "p1", progress: 0, index: 0, word: {}, guessed: [], mistakes: 0, finished: false, status: "Kalah" },
+        p2: { name: "", id: "p2", progress: 0, index: 0, word: {}, guessed: [], mistakes: 0, finished: false, status: "Kalah" }
+    };
+    let schoolName = "";
+
+    // --- SETUP AWAL ---
+    function checkForm() {
+        const s = document.getElementById('school').value;
+        const p1 = document.getElementById('p1-name').value;
+        const p2 = document.getElementById('p2-name').value;
+        document.getElementById('start-btn').disabled = !(s && p1 && p2);
+    }
+
+    function shuffle(array) {
+        return array.sort(() => Math.random() - 0.5);
+    }
+
+    function startGame() {
+        schoolName = document.getElementById('school').value;
+        players.p1.name = document.getElementById('p1-name').value;
+        players.p2.name = document.getElementById('p2-name').value;
+
+        document.getElementById('p1-display-name').innerText = players.p1.name;
+        document.getElementById('p2-display-name').innerText = players.p2.name;
+
+        // Acak kata untuk masing-masing pemain (set berbeda)
+        const wordsP1 = shuffle([...synonymData]);
+        const wordsP2 = shuffle([...synonymData]);
+        
+        // Simpan stack kata
+        players.p1.wordDeck = wordsP1;
+        players.p2.wordDeck = wordsP2;
+
+        document.getElementById('landing-page').style.display = 'none';
+        
+        initKeyboard('p1');
+        initKeyboard('p2');
+        
+        loadWord('p1');
+        loadWord('p2');
+
+        gameActive = true;
+        startTime = Date.now();
+        
+        // Loop Permainan
+        timerInterval = setInterval(gameLoop, 100);
+    }
+
+    // --- LOGIKA UTAMA ---
+    function gameLoop() {
+        if (!gameActive) return;
+
+        const now = Date.now();
+        const elapsed = (now - startTime) / 1000; // detik berjalan
+
+        // Update progress dasar (berdasarkan waktu)
+        // Kecepatan konstan: 100% / 600 detik = 0.166% per detik
+        const baseSpeed = GAME_WIDTH / TOTAL_TIME;
+
+        ['p1', 'p2'].forEach(pid => {
+            if (players[pid].finished) return;
+
+            // Tambahkan progress base
+            players[pid].progress += (baseSpeed * 0.1); // kali 0.1 karena interval 100ms
+
+            updateCar(pid);
+        });
+    }
+
+    function updateCar(pid) {
+        let displayProgress = players[pid].progress;
+        if (displayProgress >= GAME_WIDTH) {
+            displayProgress = GAME_WIDTH;
+            finishGame(pid);
+        }
+        document.getElementById(`${pid}-car`).style.left = `${displayProgress}%`;
+    }
+
+    function modifyProgress(pid, type) {
+        const percentPerSec = GAME_WIDTH / TOTAL_TIME;
+        
+        if (type === 'boost') {
+            // Hemat 10 detik = loncat maju
+            players[pid].progress += (percentPerSec * BOOST_TIME);
+        } else if (type === 'penalty') {
+            // Lambat 5 detik = mundur
+            players[pid].progress -= (percentPerSec * PENALTY_TIME);
+            if (players[pid].progress < 0) players[pid].progress = 0;
+        }
+        updateCar(pid);
+    }
+
+    // --- LOGIKA KATA & INPUT ---
+    function loadWord(pid) {
+        if (players[pid].wordDeck.length === 0) {
+            // Jika kata habis, reset deck
+             players[pid].wordDeck = shuffle([...synonymData]);
+        }
+        
+        players[pid].word = players[pid].wordDeck.pop();
+        players[pid].guessed = [];
+        players[pid].mistakes = 0;
+        
+        renderWordUI(pid);
+        resetKeyboard(pid);
+    }
+
+    function renderWordUI(pid) {
+        const wordObj = players[pid].word;
+        document.getElementById(`${pid}-clue`).innerText = wordObj.q;
+        
+        // Render _ _ A _
+        let displayHtml = "";
+        for (let char of wordObj.a) {
+            if (players[pid].guessed.includes(char)) {
+                displayHtml += char + " ";
+            } else {
+                displayHtml += "_ ";
+            }
+        }
+        document.getElementById(`${pid}-word`).innerText = displayHtml;
+
+        // Render Nyawa
+        let hearts = "";
+        for (let i=0; i < (3 - players[pid].mistakes); i++) hearts += "❤️";
+        document.getElementById(`${pid}-lives`).innerText = hearts;
+    }
+
+    function initKeyboard(pid) {
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+        const kbContainer = document.getElementById(`${pid}-keyboard`);
+        kbContainer.innerHTML = "";
+        
+        letters.forEach(l => {
+            const btn = document.createElement('div');
+            btn.className = 'key';
+            btn.innerText = l;
+            btn.id = `key-${pid}-${l}`;
+            btn.onclick = () => handleInput(pid, l);
+            kbContainer.appendChild(btn);
+        });
+    }
+
+    function resetKeyboard(pid) {
+        const keys = document.querySelectorAll(`#${pid}-keyboard .key`);
+        keys.forEach(k => {
+            k.className = 'key';
+        });
+    }
+
+    function handleInput(pid, letter) {
+        if (!gameActive || players[pid].finished) return;
+        if (players[pid].guessed.includes(letter)) return;
+
+        const targetWord = players[pid].word.a;
+        const keyEl = document.getElementById(`key-${pid}-${letter}`);
+
+        players[pid].guessed.push(letter);
+
+        if (targetWord.includes(letter)) {
+            // BENAR
+            keyEl.classList.add('correct');
+            renderWordUI(pid);
+            
+            // Cek apakah kata selesai
+            const isComplete = targetWord.split('').every(c => players[pid].guessed.includes(c));
+            if (isComplete) {
+                modifyProgress(pid, 'boost');
+                setTimeout(() => loadWord(pid), 500);
+            }
+
+        } else {
+            // SALAH
+            keyEl.classList.add('wrong');
+            players[pid].mistakes++;
+            
+            if (players[pid].mistakes >= 3) {
+                // Hukuman ganti kata & perlambatan
+                modifyProgress(pid, 'penalty');
+                setTimeout(() => loadWord(pid), 500);
+            } else {
+                renderWordUI(pid);
+            }
+        }
+    }
+
+    // --- SELESAI & KIRIM DATA ---
+    function finishGame(winnerId) {
+        gameActive = false;
+        clearInterval(timerInterval);
+        
+        players[winnerId].finished = true;
+        players[winnerId].status = "Menang";
+        
+        // Tentukan loser
+        const loserId = winnerId === 'p1' ? 'p2' : 'p1';
+        players[loserId].finished = true;
+        players[loserId].status = "Kalah";
+
+        const finishTimeStr = new Date().toLocaleTimeString();
+
+        // Tampilkan Modal
+        document.getElementById('result-modal').style.display = 'flex';
+        document.getElementById('winner-text').innerText = `PEMENANG: ${players[winnerId].name}`;
+
+        // Kirim Data P1
+        sendData(players.p1, finishTimeStr);
+        // Kirim Data P2
+        sendData(players.p2, finishTimeStr);
+    }
+
+    function sendData(playerObj, timeStr) {
+        // Data: Timestamp, Nama, Sekolah, Jenis Permainan, Level, Status, Waktu
+        const formData = new FormData();
+        formData.append('timestamp', new Date().toISOString());
+        formData.append('nama', playerObj.name);
+        formData.append('sekolah', schoolName);
+        formData.append('jenis_permainan', 'Sinonim Balap');
+        formData.append('level', 'SMP');
+        formData.append('status', playerObj.status);
+        formData.append('waktu', timeStr);
+
+        // Menggunakan mode no-cors agar tidak error di browser, 
+        // tapi kita tidak bisa baca response (tidak masalah untuk fire-and-forget)
+        fetch(SCRIPT_URL, {
+            method: 'POST',
+            body: formData,
+            mode: 'no-cors' 
+        }).then(() => {
+            console.log(`Data ${playerObj.name} terkirim.`);
+        }).catch(err => console.error(err));
+    }
+
+</script>
+</body>
+</html>
